@@ -1,0 +1,59 @@
+[package]
+name = "wififilefrog"
+version = "1.0.0"
+description = "100% portable, zero-install, cross-platform Wi-Fi file sharing app"
+authors = ["Wifi File Frog"]
+edition = "2021"
+
+[lib]
+name = "wififilefrog_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "wififilefrog"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["multipart", "json"] }
+tower-http = { version = "0.6", features = ["cors"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+bytes = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+mdns-sd = "0.11"
+local-ip-address = "0.6"
+socket2 = "0.5"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+mime_guess = "2"
+walkdir = "2"
+percent-encoding = "2"
+hostname = "0.4"
+base64 = "0.22"
+dirs = "5"
+chrono = { version = "0.4", features = ["serde"] }
+urlencoding = "2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_System_Power",
+    "Networking_Connectivity",
+    "Networking_NetworkOperators",
+    "Devices_WiFiDirect",
+    "Foundation",
+] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Desktop-only helpers can be gated here
