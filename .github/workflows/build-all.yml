@@ -135,7 +135,57 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
       - run: npm ci
-      - run: npx tauri android init --ci || true
+      - name: Initialize Android project cleanly
+        run: rm -rf src-tauri/gen/android && npx tauri android init --ci
+      - name: Patch AndroidManifest.xml permissions and Share Sheet intents
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          manifest_path = Path("src-tauri/gen/android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text(encoding="utf-8")
+
+          required_permissions = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.ACCESS_WIFI_STATE",
+              "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+              "android.permission.WAKE_LOCK",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+
+          perm_block = ""
+          for perm in required_permissions:
+              if perm not in content:
+                  perm_block += f'    <uses-permission android:name="{perm}" />\n'
+
+          if perm_block:
+              content = content.replace("<application", perm_block + "    <application", 1)
+
+          if 'android:usesCleartextTraffic=' not in content:
+              content = content.replace("<application", '<application\n        android:usesCleartextTraffic="true"', 1)
+
+          if "android.intent.action.SEND_MULTIPLE" not in content:
+              intent_filters = """
+            <!-- Android Share Sheet: single file / image / text -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
+            <!-- Android Share Sheet: multiple files / images -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>"""
+              content = content.replace("</activity>", intent_filters + "\n        </activity>", 1)
+
+          manifest_path.write_text(content, encoding="utf-8")
+          print("Patched AndroidManifest.xml successfully:")
+          print(content)
+          EOF
       - run: npx tauri android build --apk
       - uses: actions/upload-artifact@v4
         with:
